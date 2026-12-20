@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 6.6.143 F2FS fixes + zero-KMI config build (ThinLTO + AutoFDO).
 set -u
-WS=/home/kokomi/projects/k90kernel/kernel_part2_ws
+WS="${K90_KERNEL_WS:-/path/to/k90kernel/kernel_part2_ws}"
 cd "$WS/src" || exit 2
 export TMPDIR="$WS/artifacts/szqy_1220_susfs_builtin_r5_work/tmp"
 mkdir -p "$TMPDIR"

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-WS=/home/kokomi/projects/k90kernel/kernel_part2_ws
+WS="${K90_KERNEL_WS:-/path/to/k90kernel/kernel_part2_ws}"
 SRC=$WS/src
 ART=$WS/artifacts/szqy_1220_susfs_builtin_r5
 WORK=$WS/artifacts/szqy_1220_susfs_builtin_r5_work
 TARGET=$SRC/bazel-bin/common/kernel_aarch64_autofdo
-ROM=/home/kokomi/projects/k90kernel/rom
+ROM="${K90_ROM_WS:-/path/to/k90kernel/rom}"
 SUBLEVEL=$(sed -n 's/^SUBLEVEL = //p' "$SRC/common/Makefile")
 VER="6.6.${SUBLEVEL}-android15-8-szqy-1220-4k"
 OLD=6.6.118-android15-8-g0908354dac1b-ab16143355-4k

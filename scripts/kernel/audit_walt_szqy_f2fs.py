@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json, glob, os, sys
 
-WS = "/home/kokomi/projects/k90kernel/kernel_part2_ws"
+WS = os.environ.get("K90_KERNEL_WS", "/path/to/k90kernel/kernel_part2_ws")
 SYM = WS + "/src/bazel-bin/common/kernel_aarch64_autofdo/Module.symvers"
 USAGE = WS + "/artifacts/stock_symbol_usage.json"
 HOOKS_DIR = WS + "/src/common/include/trace/hooks"

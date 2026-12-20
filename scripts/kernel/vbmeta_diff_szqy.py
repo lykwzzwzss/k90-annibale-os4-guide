@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-import importlib.util, hashlib, sys
+import importlib.util, hashlib, os, sys
 from importlib.machinery import SourceFileLoader
-AVB='/home/kokomi/projects/k90kernel/rom/tools/bin/avbtool'
+AVB = os.environ.get('AVBTOOL', '/path/to/k90kernel/rom/tools/bin/avbtool')
 LINE=sys.argv[1]
 NEW=sys.argv[2]
 spec=importlib.util.spec_from_loader('avb', SourceFileLoader('avb', AVB))

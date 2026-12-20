@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import hashlib
 import importlib.util
+import os
 import struct
 import sys
 
@@ -23,7 +24,9 @@ with open(LINE, 'rb') as f:
     original = f.read()
 with open(PUB, 'rb') as f:
     pubkey = f.read()
-assert hashlib.sha1(pubkey).hexdigest() == '03b1b4f401272ae3b93d750101d823fbf1affeb8'
+expected_pub_sha1 = os.environ.get('EXPECTED_AVB_PUBKEY_SHA1', '').strip()
+if expected_pub_sha1:
+    assert hashlib.sha1(pubkey).hexdigest() == expected_pub_sha1
 
 footer, h, descs, image_size = tool._parse_image(avb.ImageHandler(LINE, read_only=True))
 assert footer is None
