@@ -1,7 +1,6 @@
-# K90 可复现自动化流水线 — 规则与使用说明（0.2.0 离线闭环）
+# K90 可复现自动化流水线 — 规则与使用说明（0.2.0）
 
-本目录与 `scripts/k90_adapt_rom.sh` 是 `docs/HYPEROS_LINUX66_MASTER_PLAN.md`「可复现自动化流水线」章节的离线实现。
-0.2.0 已实现 `validate / unpack / plan / apply / repack / verify / package` 全链路（全程离线、不刷机）：apply 在 `out/work/unpacked` 工作副本执行，repack 生成 EROFS + AVB footer 并自签 `vbmeta`/`vbmeta_system`，verify 覆盖反向解包 diff/AVB/KernelSU/哈希复现，package 生成 fastboot 线刷包；rom_006 起支持 `dtbo` 等 hash-image override 与 package 的 `dtbo_b` 刷入。当前默认 `ksu_mode=builtin`，消费 Part 2 外部内核产物；显式 `--ksu-mode lkm` 可回到修补 init_boot 的旧流程。
+本目录与 `scripts/rom/k90_adapt_rom.sh` 实现 K90 HyperOS 4 定制 ROM 的可复现自动化构建流水线，完整覆盖 `validate / unpack / plan / apply / repack / verify / package` 全链路：`apply` 在 `out/work/unpacked` 工作副本执行，`repack` 生成 EROFS + AVB footer 并自签 `vbmeta`/`vbmeta_system`，`verify` 覆盖反向解包 diff / AVB / KernelSU / 哈希复现，`package` 生成高层 `_b` fastboot 线刷包，同时支持 `dtbo` 等 hash-image override。默认采用 `ksu_mode=builtin` 并关联外部自编内核产物；传入 `--ksu-mode lkm` 可切换为修补 `init_boot.img` 的 LKM 模式。
 
 ## 1. 文件清单
 

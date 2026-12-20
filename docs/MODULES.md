@@ -30,7 +30,7 @@
 
 - **作用**：自动扫描已安装应用并一键生成 HMA-OSS 隐藏名单，降低手动维护成本。
 - **配置要点**：
-  1. `exclude.txt` 中保留 `me.weishu.kernelsu`，排除 `Scene` (`com.omarea.vtools`) 与 `FlClash` (`com.follow.clash`)；
+  1. `exclude.txt` 中保留 `me.weishu.kernelsu`，按需排除 `Scene` (`com.omarea.vtools`) 或其他无需隐藏的工具类应用；
   2. 建议在 `action.sh` 中增加兜底逻辑：当 `exclude.txt` 不存在时自动从 `exclude.txt.template` 复制生成。
 
 ---
@@ -65,7 +65,7 @@
    - `memory-type anonymous`、`linker builtin`；
    - `enforce-denylist disabled`（`0`），由 KernelSU `kernel_umount` 统一负责卸载挂载，避免两套机制冲突。
 3. **应用列表与本地端口层（`HMA-OSS` + `hideSceneport`）**：
-   - 通过 `hma_auto_blacklist` 生成并维护 HMA-OSS 黑名单（保留 `me.weishu.kernelsu`，排除 `Scene` 与 `FlClash`）；
+   - 通过 `hma_auto_blacklist` 生成并维护 HMA-OSS 黑名单（保留 `me.weishu.kernelsu`，按需排除 `Scene` 等无需隐藏的工具类应用）；
    - `hideSceneport` 基于 eBPF 隐藏 Scene 本地监听端口 `8788 8765 14731 14754`。
 4. **BL 锁与密钥证明层（`Yurikey` + `TrickyStore` + `PlayIntegrityFork`）**：
    - 通过 **Yurikey** 配置解决 BL 解锁态检测（Attestation / Keybox）；
