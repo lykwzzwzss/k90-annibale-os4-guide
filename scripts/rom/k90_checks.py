@@ -403,6 +403,28 @@ def cmd_validate_rules(args):
                 errors.append("modify %s 缺少 implementation.priority" % m.get("id"))
             if not impl.get("boot_oneshot", {}).get("components_disable"):
                 errors.append("modify %s 缺少 boot_oneshot.components_disable" % m.get("id"))
+        if m.get("kind") == "init-boot-tune":
+            for key in ("partition", "rc_path", "rc_config_path", "rc_uid", "rc_gid", "rc_mode", "selinux_label", "actions"):
+                if m.get(key) in (None, "", {}):
+                    errors.append("modify %s 缺少 %s" % (m.get("id"), key))
+            writes = {w.get("path"): w.get("value") for w in m.get("actions", {}).get("write", [])}
+            for req in m.get("required_writes", []):
+                if writes.get(req.get("path")) != req.get("value"):
+                    errors.append("modify %s required_write 未满足: %s=%s" % (m.get("id"), req.get("path"), req.get("value")))
+            if m.get("service") or m.get("zram"):
+                errors.append("modify %s 不应再包含 service/zram（方案 B 使用 post_fs_data）" % m.get("id"))
+            post = m.get("post_fs_data")
+            if not isinstance(post, list) or not post:
+                errors.append("modify %s 缺少 post_fs_data" % m.get("id"))
+            else:
+                post_map = {w.get("path"): w.get("value") for w in post}
+                for w in post:
+                    if not w.get("path") or not w.get("value"):
+                        errors.append("modify %s post_fs_data 条目缺少 path/value" % m.get("id"))
+                if post_map.get("/sys/block/zram0/comp_algorithm") != "lz4kd":
+                    errors.append("modify %s post_fs_data 必须写 comp_algorithm=lz4kd" % m.get("id"))
+                if post_map.get("/sys/block/zram0/recomp_algorithm") != "algo=zstd priority=1":
+                    errors.append("modify %s post_fs_data 必须写 recomp_algorithm=\"algo=zstd priority=1\"" % m.get("id"))
 
     for w in warnings:
         print("WARN   " + w)

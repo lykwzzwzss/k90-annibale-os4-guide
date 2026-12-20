@@ -481,14 +481,22 @@ def do_component_disable(rule, roots, unpacked, manifest):
 def boot_tune_rc(rule):
     acts = rule.get("actions", {})
     lines = [
-        "# K90 boot tune: low-risk native service stops, traced disable, MGLRU enable.",
+        "# K90 boot tune: low-risk native service stops, traced disable, MGLRU + network tune.",
         "# Generated from rules/rules.json mod-k90-boot-tune; runs in init domain.",
-        "on property:sys.boot_completed=1",
+        "on post-fs-data",
     ]
+    for w in rule.get("post_fs_data", []):
+        value = w["value"]
+        if any(ch.isspace() for ch in value):
+            lines.append('    write %s "%s"' % (w["path"], value))
+        else:
+            lines.append("    write %s %s" % (w["path"], value))
+    lines.append("")
+    lines.append("on property:sys.boot_completed=1")
     for sp in acts.get("setprop", []):
         lines.append("    setprop %s %s" % (sp["name"], sp["value"]))
-    for svc in acts.get("stop", []):
-        lines.append("    stop %s" % svc)
+    for svc_name in acts.get("stop", []):
+        lines.append("    stop %s" % svc_name)
     for w in acts.get("write", []):
         lines.append("    write %s %s" % (w["path"], w["value"]))
     return "\n".join(lines) + "\n"
@@ -518,7 +526,7 @@ def do_init_boot_tune(rule, roots, unpacked, manifest):
     insert_config_entry(unpacked, part, "file_contexts", cpath, None, label=rule["selinux_label"])
     manifest["allowed"]["added_paths"].setdefault(part, []).append(cpath)
     print("  added [%s] %s/%s" % (rule["id"], part, rel))
-    return {"added": [{"partition": part, "path": rel, "config_path": cpath}], "rc": content}
+    return {"added": [{"partition": part, "path": rel, "config_path": cpath, "mode": rule["rc_mode"], "uid": rule["rc_uid"], "gid": rule["rc_gid"], "label": rule["selinux_label"]}], "rc": content}
 
 
 def do_file_replace(rule, part, rel, full, root, manifest):

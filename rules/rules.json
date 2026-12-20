@@ -306,17 +306,17 @@
           ],
           "after_key": "swap_on",
           "key": "comp_algo",
-          "value": "lz4",
+          "value": "lz4kd",
           "expect_absent": true
         }
       ],
       "match": {
-        "semantic": "A7 zram comp_algo=lz4 + page_cluster=-1->0",
+        "semantic": "A7 zram comp_algo=lz4kd + page_cluster=-1->0",
         "expected_changes": 2
       },
       "verify": {
         "json_pointer_values": {
-          "/common/comp_algo": "lz4",
+          "/common/comp_algo": "lz4kd",
           "/common/page_cluster": 0
         }
       },
@@ -591,15 +591,47 @@
           {
             "path": "/sys/kernel/mm/lru_gen/enabled",
             "value": "0x0007"
+          },
+          {
+            "path": "/proc/sys/net/core/default_qdisc",
+            "value": "fq"
+          },
+          {
+            "path": "/proc/sys/net/ipv4/tcp_congestion_control",
+            "value": "bbr"
           }
         ]
       },
+      "required_writes": [
+        {
+          "path": "/sys/kernel/mm/lru_gen/enabled",
+          "value": "0x0007"
+        },
+        {
+          "path": "/proc/sys/net/core/default_qdisc",
+          "value": "fq"
+        },
+        {
+          "path": "/proc/sys/net/ipv4/tcp_congestion_control",
+          "value": "bbr"
+        }
+      ],
+      "post_fs_data": [
+        {
+          "path": "/sys/block/zram0/comp_algorithm",
+          "value": "lz4kd"
+        },
+        {
+          "path": "/sys/block/zram0/recomp_algorithm",
+          "value": "algo=zstd priority=1"
+        }
+      ],
       "forbidden_services": [
         "mediaeventgatherservice-service",
         "mediaeventgatherservice-default",
         "minetd"
       ],
-      "source": "rom_005 verified module + rom_006 batteryantiaging stop",
+      "source": "rom_005 verified module + rom_006 batteryantiaging stop + 99_k90_tuning.sh fq/bbr + plan B post-fs-data zram lz4kd/#1 zstd",
       "status": "decided"
     },
     {
