@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "locked_at": "2026-12-19",
+  "channel": "stable",
+  "version": "v3.3.2",
+  "version_note": "总计划记录的最新官方稳定版；升级视为一次显式规则变更并重跑全流程。",
+  "release_url": "https://github.com/tiann/KernelSU/releases/tag/v3.3.2",
+  "kmi": "android15-6.6-8",
+  "mode": "LKM",
+  "target_partition": "init_boot",
+  "must_not_patch": [
+    "boot"
+  ],
+  "patch_tool": "ksud boot-patch",
+  "patch_command_template": "ksud boot-patch --kmi android15-6.6 --arch aarch64 -b <orig_init_boot.img> -o <out/init_boot_kernelsu.img>",
+  "artifacts": [
+    {
+      "name": "KernelSU_v3.3.2_32767-release.apk",
+      "sha256": "6ec8cf9be90b88328e9298702b43be42c1d12f8843c34dddf8de6bee38115790",
+      "status": "verified_local_download",
+      "path": "test/kernel_part2_20261219/kernelsu_v3.3.2/KernelSU_v3.3.2_32767-release.apk"
+    },
+    {
+      "name": "ksud-x86_64-unknown-linux-musl",
+      "sha256": "a9c4fffe1750e13e7f354fa68f59b70ca6c63c3e2c507a6e335fa5658a775b28",
+      "status": "verified_local_download",
+      "path": "test/kernel_part2_20261219/kernelsu_v3.3.2/ksud-x86_64-unknown-linux-musl",
+      "role": "host boot-patch"
+    },
+    {
+      "name": "ksud-aarch64-linux-android",
+      "sha256": "6f8bea8ebd31517fa78b0f49855d2eec1505d4bc9891fc1e565d760a3d12833c",
+      "status": "verified_local_download",
+      "path": "test/kernel_part2_20261219/kernelsu_v3.3.2/ksud-aarch64-linux-android",
+      "role": "device ksud"
+    },
+    {
+      "name": "ksuinit-aarch64",
+      "sha256": "3136bb33b578d4629fa7473052479935d245f8b0117ae2a98afbb3708eba07eb",
+      "status": "verified_local_download",
+      "path": "test/kernel_part2_20261219/kernelsu_v3.3.2/ksuinit-aarch64"
+    },
+    {
+      "name": "lkm-aarch64-android15-6.6_kernelsu.ko",
+      "sha256": "37f33047c4574ecf376757897a1abc043bc1525344c259b5b865d37c7e2accb3",
+      "status": "verified_local_download",
+      "path": "test/kernel_part2_20261219/kernelsu_v3.3.2/lkm-aarch64-android15-6.6_kernelsu.ko"
+    }
+  ],
+  "verification": {
+    "requires_sha256": true,
+    "requires_avb_init_boot_descriptor_update": true,
+    "requires_boot_success_on_device": true,
+    "note": "sha256 为 null 时 validate 报告 BLOCKED；必须在首次 apply 前从官方发布页获取并填写，不得运行时漂移。"
+  },
+  "status": "version_and_hashes_locked_device_boot_validation_pending",
+  "kmi_resolution": "本机内核 6.6.118-android15-8-... 的 KernelSU KMI 解析为 android15-6.6；android15-8 是 KMI generation 8，不单独出现在 supported-kmis 名称中。"
+}

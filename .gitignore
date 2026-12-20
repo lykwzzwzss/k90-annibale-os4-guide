@@ -1,0 +1,38 @@
+# 严禁提交任何成品镜像、模块本体、安装包与签名私钥
+*.img
+*.bin
+*.ko
+*.dtb
+*.dtbo
+*.apk
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# 私钥 / 证书 / 设备敏感信息
+*.jks
+*.keystore
+*.pem
+*.key
+*.pk8
+*.x509.*
+keybox*
+signing.properties
+local.properties
+*.sec
+*_backup*
+data_adb*
+
+# 临时 / 缓存
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+out/
+artifacts/
+backups/
+.DS_Store
+Thumbs.db

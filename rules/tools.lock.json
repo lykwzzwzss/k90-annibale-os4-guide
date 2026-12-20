@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0.0",
+  "locked_at": "2026-12-19",
+  "root": ".",
+  "note": "固定工具版本与哈希；路径相对 rom/。缺失工具列为 blocker，validate 报告但不静默忽略。",
+  "tools": [
+    {
+      "name": "mkfs.erofs",
+      "path": "tools/erofs-tools-bin/mkfs.erofs",
+      "sha256": "ca02723f353bcb9316c8a245f473ab1f0f3e62ac1e66c5f3b83cfbe58af13dfc",
+      "version_cmd": [
+        "--version"
+      ],
+      "expected_version": "1.9.4-gf36cadb5",
+      "required_by": [
+        "repack",
+        "verify"
+      ]
+    },
+    {
+      "name": "fsck.erofs",
+      "path": "tools/erofs-tools-bin/fsck.erofs",
+      "sha256": "340fd1cae332670b19d01c41b2614087e0d4a6a6d494d2813e9ec12df83c6d4c",
+      "version_cmd": [
+        "--version"
+      ],
+      "expected_version": "1.9.4-gf36cadb5",
+      "required_by": [
+        "repack",
+        "verify"
+      ]
+    },
+    {
+      "name": "extract.erofs",
+      "path": "tools/erofs-tools-bin/extract.erofs",
+      "sha256": "d65cb9bc7861aa5c1bbf86060593fb5027f559e378f2da1a4720a24382e8e294",
+      "version_cmd": [
+        "--version"
+      ],
+      "expected_version": "2.0.0-2611122027",
+      "required_by": [
+        "verify"
+      ]
+    },
+    {
+      "name": "dump.erofs",
+      "path": "tools/erofs-tools-bin/dump.erofs",
+      "sha256": "cbd2f07ba372e15505232e80b4d7364b377e8cc2a554110b3a4bdfb06518d440",
+      "version_cmd": [
+        "--version"
+      ],
+      "expected_version": "1.9.4-gf36cadb5",
+      "required_by": [
+        "verify"
+      ]
+    },
+    {
+      "name": "payload-dumper-go",
+      "path": "tools/payload-dumper-go",
+      "sha256": "4abca6f57158f510d15b940e0ac3ead59c9897c7f304bb22c310ad0283d00efd",
+      "version_cmd": null,
+      "expected_version": null,
+      "required_by": [
+        "validate",
+        "plan"
+      ]
+    },
+    {
+      "name": "avbtool",
+      "path": "tools/bin/avbtool",
+      "sha256": "5698656733ef5077d62ee30395b5ad34295a0f170fb1ba570026c760ead83782",
+      "version_cmd": [
+        "version"
+      ],
+      "expected_version": "avbtool 1.4.0",
+      "available": true,
+      "required_by": [
+        "repack",
+        "verify",
+        "package"
+      ],
+      "blocker": null
+    },
+    {
+      "name": "fastboot",
+      "path": "tools/bin/fastboot",
+      "sha256": "9d85a7c9767f44c73cc700c91a0807cdd3522fe8f71e6b876b52706b626bd4e3",
+      "version_cmd": [
+        "--version"
+      ],
+      "expected_version": "37.0.3-16887417",
+      "available": true,
+      "required_by": [
+        "package"
+      ],
+      "blocker": null
+    },
+    {
+      "name": "lpmake",
+      "path": "tools/bin/lpmake",
+      "sha256": "49a41a330e3fee77fa907ad5a7518b631d623c8de8d52cc1aa3736ba96de42b3",
+      "version_cmd": null,
+      "expected_version": null,
+      "available": true,
+      "required_by": [
+        "package"
+      ],
+      "blocker": null,
+      "note": "Rprop prebuilt android-15.0.0_r25；无 --version，已验证 --help 与冒烟生成 super"
+    },
+    {
+      "name": "lpunpack",
+      "path": "tools/bin/lpunpack",
+      "sha256": "1ea4d7f9da8b9d87a25688639439f4ad6b7582d01e1dffe5617f2be70ceef41b",
+      "version_cmd": null,
+      "expected_version": null,
+      "available": true,
+      "required_by": [
+        "plan"
+      ],
+      "blocker": null,
+      "note": "Rprop prebuilt android-15.0.0_r25；无 --version"
+    },
+    {
+      "name": "lpdump",
+      "path": "tools/bin/lpdump",
+      "sha256": "3032e45e3e48f90f0fde67a4aa3fc9f1776615ff45ee5ac1c8d4c5c238c303e9",
+      "version_cmd": null,
+      "expected_version": null,
+      "available": true,
+      "required_by": [
+        "plan"
+      ],
+      "blocker": null,
+      "note": "Rprop prebuilt android-15.0.0_r25；无 --version"
+    },
+    {
+      "name": "aapt2",
+      "path": "tools/bin/aapt2",
+      "sha256": "219291c0772f4502a6b771b9459919625ffd52a51c0cc1952f14350387881083",
+      "version_cmd": [
+        "version"
+      ],
+      "expected_version": "Android Asset Packaging Tool (aapt) 2.19-debian",
+      "available": true,
+      "required_by": [
+        "plan",
+        "apply"
+      ],
+      "blocker": null,
+      "note": "wrapper 设置 LD_LIBRARY_PATH=tools/bin/lib；来自 Debian aapt 1:14~beta1-3 的 aapt2 2.19-debian，随附 libaapt2/libandroidfw/libutils/libcutils/libbacktrace/7z.so"
+    }
+  ]
+}

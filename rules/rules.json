@@ -1,0 +1,1098 @@
+{
+  "schema_version": "1.0.0",
+  "rule_version": "0.2.0",
+  "ksu_mode": "builtin",
+  "builtin_kernel_dir": "../kernel_part2_ws/artifacts/szqy_1220_susfs_builtin_r5_kb_final",
+  "ksu_mode_note": "默认 builtin：消费 Part 2 外部内核产物；显式 --ksu-mode lkm 或 K90_KSU_MODE=lkm 可回到修补 init_boot 的 LKM 流程。",
+  "description": "K90 (annibale) HyperOS 4.0.7.0 官改规则：删除/修改选择器、有效 overlay 视图、悬空引用清理、AVB 自签、KernelSU init_boot 修补、线刷包约束。apply/repack/verify/package 已实现离线闭环。",
+  "updated_at": "2026-12-19",
+  "sources": {
+    "master_plan": "docs/HYPEROS_LINUX66_MASTER_PLAN.md",
+    "debloat_list": "docs/K90_DEBLOAT_MASTER_LIST.md",
+    "reference_analysis": "docs/K90_OFFICIAL_MOD_REFERENCE_ANALYSIS.md",
+    "note": "参考包只作方法参考与删除项核对，不作为安全依据；规则来源标注 official/reference/audit。"
+  },
+  "ota": {
+    "path": "annibale-ota_full-OS4.0.7.0.XPKCNXM-user-17.0-a54fa9e0f5.zip",
+    "size": 9440068020,
+    "sha256": "240811f349b059da2d3f700b5f1be9d541bb04e373cd093995be7eef0b8bf93e",
+    "fingerprint": "Redmi/annibale/annibale:17/CP2A.260605.016/17OS4.0.261118.214007872.QCPECN.S:user/release-keys",
+    "device": "annibale",
+    "model": "2510DRK44C",
+    "slot": "_b",
+    "android": "17",
+    "rom_version": "OS4.0.7.0.XPKCNXM"
+  },
+  "applies_to": {
+    "device": "annibale",
+    "android_major": 17,
+    "rom_version_range": {
+      "min": "OS4.0.7.0.XPKCNXM",
+      "max_exclusive": "OS4.1.0.0"
+    },
+    "rom_versions": [
+      "OS4.0.7.0.XPKCNXM"
+    ],
+    "ota_filename_globs": [
+      "annibale-ota_full-OS4.0.7.0.XPKCNXM-*.zip"
+    ],
+    "policy": "版本不在范围时 validate 失败；跨版本必须显式更新规则并重新跑全流程，不静默跳过。"
+  },
+  "overlay": {
+    "fstab": "unpacked/vendor/etc/fstab.qcom",
+    "priority": [
+      "mi_ext",
+      "mi_product",
+      "pangu",
+      "system"
+    ],
+    "priority_rule": "有效视图按 fstab lowerdir 解析；来源优先级 mi_ext > mi_product > pangu > system。修改/删除按最高优先级来源定位，删除包必须确认所有 lowerdir 都没有。",
+    "partition_mounts": {
+      "mi_ext": "/mi_ext",
+      "product": "/product",
+      "system": "/system",
+      "system_ext": "/system_ext",
+      "vendor": "/vendor",
+      "odm": "/odm",
+      "vendor_dlkm": "/vendor_dlkm",
+      "system_dlkm": "/system_dlkm"
+    },
+    "pangu_lowerdir_prefix": "/product/pangu/system",
+    "note": "若拆 pangu，必须同步清 fstab lowerdir 并验证 Joyose/NFC/TMS/SystemHelper 仍可用。"
+  },
+  "delete": [
+    {
+      "id": "del-system-ad-solution",
+      "package": "com.miui.systemAdSolution",
+      "kind": "apk-dir",
+      "reason": "A2 小米系统广告服务",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/product/app/MSA"
+      ]
+    },
+    {
+      "id": "del-xiaomi-ab",
+      "package": "com.xiaomi.ab",
+      "kind": "apk-dir",
+      "reason": "A2 小米 A/B 实验服务",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/product/app/system"
+      ]
+    },
+    {
+      "id": "del-browser",
+      "package": "com.android.browser",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/product/priv-app/MIUIBrowser"
+      ],
+      "reason": "A12 系统浏览器",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-miservice",
+      "package": "com.miui.miservice",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/product/data-app/MIService"
+      ],
+      "reason": "A12 售后服务与反馈（若 OTA 存在）",
+      "source": "debloat-v10",
+      "status": "decided",
+      "optional": true
+    },
+    {
+      "id": "del-hybrid",
+      "package": "com.miui.hybrid",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/product/app/HybridPlatform"
+      ],
+      "reason": "A12 快应用服务框架",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-security-input-method",
+      "package": "com.miui.securityinputmethod",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/product/app/MIUISecurityInputMethod"
+      ],
+      "reason": "A12 小米安全键盘",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-mitype",
+      "package": "com.xiaomi.type",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/product/app/MiType"
+      ],
+      "reason": "A12 超级小爱输入法（不得连带删除小爱语音引擎）",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-misightservice",
+      "package": "com.miui.misightservice",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/product/app/MiSightServiceCn",
+        "/system_ext/app/MiSightService"
+      ],
+      "reason": "A13 系统质量监测（product MiSightServiceCn + system_ext MiSightService 双副本）",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-cellbroadcast-receiver",
+      "package": "com.android.cellbroadcastreceiver",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/system_ext/priv-app/CellBroadcastAppPlatform"
+      ],
+      "reason": "A13 无线紧急警报接收器（保留服务与 CellBroadcastServiceOverlay）",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-cellbroadcast-receiver-overlay",
+      "path": "/product/overlay/MiuiCellBroadcastReceiverOverlay.apk",
+      "kind": "overlay-apk",
+      "reason": "A13 删除接收器对应界面叠加包",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-powerinsight",
+      "package": "com.miui.powerinsight",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/system_ext/priv-app/PowerInsight",
+        "/product/overlay/MiuiPowerInsightOverlay.apk"
+      ],
+      "reason": "A13 功耗洞察",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-qcc",
+      "package": "com.qti.qcc",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/system_ext/app/QCC"
+      ],
+      "reason": "A13 高通后台诊断采集",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-perfobserve",
+      "process": "perfobserve",
+      "kind": "process",
+      "reason": "A1/A4 性能观察进程/服务",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/system_ext/bin/perfobserve",
+        "/system_ext/bin/po_helper.sh",
+        "/system_ext/etc/init/com.xiaomi.perfobserve.rc",
+        "/system_ext/etc/perfobserve",
+        "/system_ext/lib64/com.xiaomi.perfobserve-V1-cpp.so"
+      ]
+    },
+    {
+      "id": "del-uireporter",
+      "package": "com.miui.uireporter",
+      "kind": "apk-dir",
+      "reason": "原 Tier 1 界面统计上报",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/product/app/MIUIReporter"
+      ]
+    },
+    {
+      "id": "del-contentextension",
+      "package": "com.miui.contentextension",
+      "kind": "apk-dir",
+      "reason": "原 Tier 1 内容扩展服务",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/product/priv-app/MIUIContentExtension"
+      ]
+    },
+    {
+      "id": "del-thirdappassistant",
+      "package": "com.miui.thirdappassistant",
+      "kind": "apk-dir",
+      "reason": "原 Tier 1 第三方应用助手",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/product/app/ThirdAppAssistant"
+      ]
+    },
+    {
+      "id": "del-contentcatcher",
+      "package": "com.miui.contentcatcher",
+      "kind": "apk-dir",
+      "reason": "原 Tier 1 内容抓取服务",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/product/app/ContentCatcherOS4"
+      ]
+    },
+    {
+      "id": "del-cleanmaster",
+      "package": "com.miui.cleanmaster",
+      "kind": "apk-dir",
+      "reason": "原 Tier 1 小米清理大师",
+      "source": "debloat-v10",
+      "status": "decided",
+      "expect_paths": [
+        "/product/data-app/MIUICleanMaster"
+      ]
+    },
+    {
+      "id": "del-updater",
+      "package": "com.android.updater",
+      "kind": "apk-dir",
+      "expect_paths": [
+        "/product/app/Updater"
+      ],
+      "reason": "删除系统更新应用，阻断 OTA 检查；保留 update_engine/com.android.dynsystem/miupdater 但禁止触发",
+      "source": "debloat-v10",
+      "status": "decided"
+    },
+    {
+      "id": "del-cellbroadcast-receiver-rescommon",
+      "path": "/product/overlay/CellBroadcastReceiverResCommon_Sys.apk",
+      "kind": "overlay-apk",
+      "reason": "A13 删除接收器对应界面叠加包（第二个）",
+      "source": "debloat-v10",
+      "status": "decided"
+    }
+  ],
+  "modify": [
+    {
+      "id": "mod-a7-perfinit",
+      "file": "/system_ext/etc/perfinit.conf",
+      "partition": "system_ext",
+      "kind": "json-edit",
+      "ops": [
+        {
+          "op": "json-set",
+          "pointer": [
+            "common",
+            "page_cluster"
+          ],
+          "expect_old": -1,
+          "new": 0
+        },
+        {
+          "op": "json-insert-after",
+          "pointer": [
+            "common"
+          ],
+          "after_key": "swap_on",
+          "key": "comp_algo",
+          "value": "lz4",
+          "expect_absent": true
+        }
+      ],
+      "match": {
+        "semantic": "A7 zram comp_algo=lz4 + page_cluster=-1->0",
+        "expected_changes": 2
+      },
+      "verify": {
+        "json_pointer_values": {
+          "/common/comp_algo": "lz4",
+          "/common/page_cluster": 0
+        }
+      },
+      "source": "master-plan A7 / TEST_ROUND_3_REPORT",
+      "status": "decided"
+    },
+    {
+      "id": "mod-a8-cn-google-services",
+      "file": "/product/etc/permissions/cn.google.services.xml",
+      "partition": "product",
+      "kind": "xml-remove-elements",
+      "selector": {
+        "tag": "feature",
+        "attr": "name",
+        "values": [
+          "cn.google.services",
+          "com.google.android.feature.services_updater"
+        ]
+      },
+      "expect": {
+        "removed": 2,
+        "remaining_matching": 0
+      },
+      "source": "reference-analysis A8 / AUDIT_REMAINING",
+      "status": "decided"
+    },
+    {
+      "id": "mod-a8-colormode",
+      "file": "/product/etc/device_features/annibale.xml",
+      "partition": "product",
+      "kind": "xml-set-text",
+      "selector": {
+        "tag": "bool",
+        "attr": "name",
+        "value": "support_simplified_colormode",
+        "expect_old": "true",
+        "new": "false"
+      },
+      "expect": {
+        "changed": 1
+      },
+      "source": "reference-analysis A8 / AUDIT_REMAINING",
+      "status": "decided"
+    },
+    {
+      "id": "mod-a9-google-sysconfig",
+      "file": "/product/etc/sysconfig/google.xml",
+      "partition": "product",
+      "kind": "xml-remove-elements",
+      "selector": {
+        "tag_in": [
+          "allow-in-power-save",
+          "allow-in-power-save-except-idle",
+          "allow-in-data-usage-save"
+        ],
+        "attr": "package",
+        "values": [
+          "com.google.android.gms",
+          "com.google.ambient.streaming",
+          "com.google.android.apps.turbo",
+          "com.android.vending",
+          "com.google.android.devicelockcontroller"
+        ]
+      },
+      "expect": {
+        "removed": 7,
+        "remaining_matching": 0,
+        "preserve_counts": {
+          "bg-restriction-exemption": 2,
+          "allow-unthrottled-location": 1,
+          "allow-ignore-location-settings": 2
+        }
+      },
+      "preserve": {
+        "semantic": "设置向导 2 行 bg-restriction-exemption 与位置豁免等非电池标签"
+      },
+      "source": "debloat-v10 §6 / A9",
+      "status": "decided"
+    },
+    {
+      "id": "mod-a13-mi-ext-cust-features",
+      "file": "/mi_ext/product/etc/cust_features/cust_features.xml",
+      "partition": "mi_ext",
+      "kind": "xml-set-text",
+      "selector": {
+        "tag": "bool",
+        "attr": "name",
+        "value": "support_cellbroadcast",
+        "expect_old": "true",
+        "new": "false"
+      },
+      "expect": {
+        "changed": 1
+      },
+      "source": "master-plan A13 / AUDIT_REMAINING",
+      "status": "decided"
+    },
+    {
+      "id": "mod-a13-mi-ext-device-features",
+      "file": "/mi_ext/product/etc/cust_features/device_features.xml",
+      "partition": "mi_ext",
+      "kind": "xml-set-text",
+      "selector": {
+        "tag": "bool",
+        "attr": "name",
+        "value": "support_cellbroadcast_cn",
+        "expect_old": "true",
+        "new": "false"
+      },
+      "expect": {
+        "changed": 1
+      },
+      "source": "master-plan A13 / AUDIT_REMAINING",
+      "status": "decided"
+    },
+    {
+      "id": "mod-a12-analytics-core",
+      "package": "com.miui.analytics",
+      "kind": "component-disable",
+      "preserve_shell": true,
+      "implementation": {
+        "priority": [
+          "in-package-config-or-db",
+          "boot-oneshot",
+          "hyperceiler"
+        ],
+        "in_package_config": {
+          "status": "not_available_in_static_image",
+          "note": "AnalyticsCore.apk 仅含 resources.arsc/classes.dex 与 remote_config_defaults.xml，无本地禁用配置或数据库；/data 下数据库不在静态镜像内，APK 本体不改签名/不拆 smali。"
+        },
+        "boot_oneshot": {
+          "partition": "system_ext",
+          "service": "k90_analytics_block",
+          "script_path": "/system_ext/bin/k90_analytics_block.sh",
+          "script_config_path": "/bin/k90_analytics_block.sh",
+          "rc_path": "/system_ext/etc/init/k90_analytics_block.rc",
+          "rc_config_path": "/etc/init/k90_analytics_block.rc",
+          "script_uid": 0,
+          "script_gid": 2000,
+          "script_mode": "0755",
+          "rc_uid": 0,
+          "rc_gid": 0,
+          "rc_mode": "0644",
+          "selinux_label": "u:object_r:system_file:s0",
+          "components_disable": [
+            "com.miui.analytics/com.miui.analytics.AnalyticsReceiver",
+            "com.miui.analytics/com.miui.analytics.internal.ApkReceiver",
+            "com.miui.analytics/com.miui.analytics.internal.WakeupService",
+            "com.miui.analytics/com.miui.analytics.internal.JobSchedulerService"
+          ],
+          "components_preserve": [
+            "com.miui.analytics/com.miui.analytics.AnalyticsService",
+            "com.miui.analytics/com.miui.analytics.onetrack.OneTrackService",
+            "com.miui.analytics/com.miui.analytics.onetrack.TrackService",
+            "com.miui.analytics/com.miui.analytics.EventService",
+            "com.miui.analytics/com.miui.analytics.AppenderService",
+            "com.miui.analytics/com.miui.analytics.AnalyticsProvider",
+            "com.miui.analytics/com.miui.analytics.onetrack.db.OneTrackProvider",
+            "com.miui.analytics/com.miui.bugreport.logprovider.DumpLogProvider"
+          ],
+          "appops": [
+            {
+              "scope": "uid",
+              "op": "COARSE_LOCATION",
+              "mode": "ignore"
+            },
+            {
+              "scope": "uid",
+              "op": "FINE_LOCATION",
+              "mode": "ignore"
+            },
+            {
+              "scope": "uid",
+              "op": "GPS",
+              "mode": "ignore"
+            },
+            {
+              "scope": "uid",
+              "op": "WIFI_SCAN",
+              "mode": "ignore"
+            },
+            {
+              "scope": "uid",
+              "op": "MONITOR_LOCATION",
+              "mode": "ignore"
+            },
+            {
+              "scope": "uid",
+              "op": "MONITOR_HIGH_POWER_LOCATION",
+              "mode": "ignore"
+            },
+            {
+              "scope": "package",
+              "op": "CHANGE_WIFI_STATE",
+              "mode": "ignore"
+            },
+            {
+              "scope": "package",
+              "op": "READ_CELL_INFO",
+              "mode": "ignore"
+            },
+            {
+              "scope": "package",
+              "op": "RUN_IN_BACKGROUND",
+              "mode": "ignore"
+            },
+            {
+              "scope": "package",
+              "op": "RUN_ANY_IN_BACKGROUND",
+              "mode": "ignore"
+            },
+            {
+              "scope": "package",
+              "op": "START_FOREGROUND",
+              "mode": "ignore"
+            }
+          ],
+          "device_validation_required": true,
+          "component_disable_strategy": [
+            "pm disable --user 0 <pkg>/<cls>",
+            "fallback: pm disable-user --user 0 <pkg>/<cls>",
+            "fallback: cmd package set-component-enabled --user 0 <pkg> <cls> false"
+          ],
+          "selinux": {
+            "service_seclabel": "u:r:shell:s0",
+            "service_user": "root",
+            "exec": "/system/bin/sh /system_ext/bin/k90_analytics_block.sh",
+            "script_label": "u:object_r:system_file:s0",
+            "evidence": "同款 user root + seclabel u:r:shell:s0 已存在于 system_ext/etc/init/init.miui.ext.rc 的 pubcert_download/rotatekey_download/socid_provision；plat_sepolicy 允许 shell 执行 shell_exec/system_file，且 shell 属于 appdomain 可 binder call binderservicedomain。",
+            "risk": "仍需实机确认 init 拉起与无 avc: denied；若 policy 收紧，改用已有 shell 域服务或调整为可执行域。"
+          },
+          "log_tag": "k90_analytics_block"
+        },
+        "hyperceiler": {
+          "status": "fallback_not_used",
+          "note": "仅在 boot-oneshot 实测不可行时启用；本批不使用 Hook。"
+        }
+      },
+      "match": {
+        "semantic": "保留 com.miui.analytics 包壳与外部调用入口，禁用自启动组件并网络/后台兜底阻断"
+      },
+      "source": "debloat-v10 §3 / master-plan A12",
+      "status": "decided_boot_oneshot"
+    },
+    {
+      "id": "mod-k90-boot-tune",
+      "kind": "init-boot-tune",
+      "partition": "system_ext",
+      "rc_path": "/system_ext/etc/init/k90_boot_tune.rc",
+      "rc_config_path": "/etc/init/k90_boot_tune.rc",
+      "rc_uid": 0,
+      "rc_gid": 0,
+      "rc_mode": "0644",
+      "selinux_label": "u:object_r:system_file:s0",
+      "actions": {
+        "setprop": [
+          {
+            "name": "persist.traced.enable",
+            "value": "0"
+          }
+        ],
+        "stop": [
+          "misight",
+          "qccsyshal_aidl-service",
+          "vendor.qcc-vendor",
+          "vendor.ss_ramdump",
+          "traced",
+          "traced_probes",
+          "batteryantiaging"
+        ],
+        "write": [
+          {
+            "path": "/sys/kernel/mm/lru_gen/enabled",
+            "value": "0x0007"
+          }
+        ]
+      },
+      "forbidden_services": [
+        "mediaeventgatherservice-service",
+        "mediaeventgatherservice-default",
+        "minetd"
+      ],
+      "source": "rom_005 verified module + rom_006 batteryantiaging stop",
+      "status": "decided"
+    },
+    {
+      "id": "mod-a5-thermal-normal",
+      "file": "/odm/etc/thermal-normal.conf",
+      "partition": "odm",
+      "kind": "file-replace",
+      "sha256": "a20df582f7f7ded4d91cf8755443880a9671f910f0e30f83526fca14f14a29a4",
+      "expect_original_sha256": "4170411e202cc5ef3d0f7b9aeb76452d4ed1a38e1e4efc859baf79e8526acf13",
+      "audit_text": "rules/assets/thermal-normal.custom.txt",
+      "status": "decided",
+      "provenance": "rom_005 ecrypt round-trip + device verified GPU 1114MHz / thermal_pwrlevel=0",
+      "source": "rules/assets/thermal-normal.conf"
+    },
+    {
+      "id": "constraint-pangu-overlay",
+      "kind": "constraint",
+      "description": "当前不拆 pangu；任何拆 pangu 的改动必须同步清 fstab lowerdir 并验证 Joyose/NFC/TMS/SystemHelper。",
+      "status": "constraint"
+    }
+  ],
+  "keep": [
+    {
+      "reason": "永久红线",
+      "packages": [
+        "org.ifaa.aidl.manager",
+        "com.xiaomi.payment",
+        "com.miui.misound",
+        "com.miui.securityadd",
+        "com.xiaomi.misettings",
+        "com.miui.misettings",
+        "com.android.htmlviewer",
+        "com.miui.cloudservice",
+        "com.miui.cit",
+        "systemhelper",
+        "poweroffalarm",
+        "emergency"
+      ]
+    },
+    {
+      "reason": "安全中心/权限/支付链",
+      "packages": [
+        "com.miui.securitycenter",
+        "com.miui.securitycore",
+        "com.miui.securitymanager",
+        "com.miui.guardprovider"
+      ]
+    },
+    {
+      "reason": "保留应用",
+      "packages": [
+        "com.miui.bugreport",
+        "com.miui.analytics",
+        "com.miui.yellowpage",
+        "com.xiaomi.registration",
+        "com.xiaomi.simactivate.service",
+        "com.xiaomi.metoknlp",
+        "com.miui.audiomonitor",
+        "com.miui.personalassistant",
+        "com.xiaomi.cameramind",
+        "com.android.cellbroadcastservice"
+      ]
+    },
+    {
+      "reason": "保留小爱/AI 套件",
+      "packages": [
+        "com.miui.voiceassist",
+        "com.miui.voicetrigger",
+        "com.xiaomi.aiasst.service",
+        "com.xiaomi.aiasst.vision",
+        "com.xiaomi.aiservice",
+        "com.xiaomi.mibrain.speech"
+      ]
+    },
+    {
+      "reason": "保留互传/跨端",
+      "packages": [
+        "com.miui.mishare.connectivity",
+        "com.xiaomi.mi_connect_service",
+        "com.xiaomi.mirror",
+        "com.xiaomi.winplay",
+        "com.miui.carlink"
+      ]
+    },
+    {
+      "reason": "保留白名单",
+      "packages": [
+        "com.miui.cloudbackup",
+        "com.miui.micloudsync",
+        "com.xiaomi.account",
+        "com.xiaomi.finddevice",
+        "com.xiaomi.xmsf",
+        "com.xiaomi.xmsfkeeper",
+        "com.xiaomi.market",
+        "com.miui.themestore"
+      ]
+    },
+    {
+      "reason": "审计后保留/不整包删除",
+      "packages": [
+        "com.xiaomi.mis",
+        "com.xiaomi.ugd",
+        "com.miui.packageinstaller",
+        "com.android.webapp.service",
+        "com.miui.powerkeeper",
+        "com.xiaomi.joyose",
+        "update_engine",
+        "com.android.dynsystem",
+        "miupdater"
+      ]
+    },
+    {
+      "reason": "A13 残留权限/预装文件与 CellBroadcastService overlay 保留",
+      "paths": [
+        "/product/overlay/MiuiCellBroadcastServiceOverlay.apk",
+        "/system_ext/etc/permissions/CellBroadcastAppPlatform.xml",
+        "/system_ext/etc/sysconfig/CellBroadcastAppPlatform_preinstall_allowlist.xml",
+        "/system/etc/permissions/platform.xml",
+        "/system/etc/sysconfig/preinstalled-packages-platform-telephony-system.xml"
+      ]
+    }
+  ],
+  "dangling_refs": {
+    "default_severity": "report",
+    "categories": [
+      {
+        "id": "privapp_permissions",
+        "globs": [
+          "etc/permissions/*.xml"
+        ],
+        "severity": "fail",
+        "action": "clean-entry",
+        "description": "privapp/signature/shareduid 权限 XML"
+      },
+      {
+        "id": "preinstalled_packages",
+        "globs": [
+          "etc/sysconfig/preinstalled-packages*.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "预装包声明"
+      },
+      {
+        "id": "removable_apk_info",
+        "globs": [
+          "etc/removable_apk_info.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "可卸载预装应用清单"
+      },
+      {
+        "id": "device_features",
+        "globs": [
+          "etc/device_features/*.xml",
+          "etc/*features*.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "设备特性开关"
+      },
+      {
+        "id": "cloud_control",
+        "globs": [
+          "etc/cloud_control/*.json"
+        ],
+        "severity": "fail",
+        "action": "report",
+        "description": "云控配置"
+      },
+      {
+        "id": "perf_pkgconfig",
+        "globs": [
+          "etc/perf_pkgconfig.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "性能包配置"
+      },
+      {
+        "id": "power_save_conf",
+        "globs": [
+          "etc/power-save-conf.xml",
+          "etc/sysconfig/power-save-conf.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "省电配置"
+      },
+      {
+        "id": "audio_whitelist",
+        "globs": [
+          "etc/audio_cloud_control_white_list.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "音频云控白名单"
+      },
+      {
+        "id": "telephony_packages",
+        "globs": [
+          "etc/telephony_packages.xml",
+          "etc/sysconfig/*telephony*.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "电话相关包声明"
+      },
+      {
+        "id": "seapp_contexts",
+        "globs": [
+          "etc/selinux/*seapp_contexts"
+        ],
+        "severity": "fail",
+        "action": "report",
+        "description": "SELinux seapp_contexts"
+      },
+      {
+        "id": "app_link_whitelist",
+        "globs": [
+          "etc/sysconfig/xiaomi_app_link_whitelist.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "应用链接白名单"
+      },
+      {
+        "id": "shareduid_allowlist",
+        "globs": [
+          "etc/sysconfig/package-shareduid-allowlist*.xml"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "共享 UID 允许清单"
+      },
+      {
+        "id": "init_rc",
+        "globs": [
+          "etc/init/*.rc",
+          "etc/init/**/*.rc"
+        ],
+        "severity": "report",
+        "action": "report",
+        "description": "init 服务/属性定义"
+      }
+    ],
+    "metadata_records": {
+      "fs_config": {
+        "path": "unpacked/config/<partition>_fs_config",
+        "severity": "fail"
+      },
+      "file_contexts": {
+        "path": "unpacked/config/<partition>_file_contexts",
+        "severity": "fail"
+      }
+    },
+    "cleanup_modes": [
+      "report",
+      "remove-entry",
+      "rewrite-xml"
+    ],
+    "exempt_paths": [
+      "/system_ext/etc/permissions/CellBroadcastAppPlatform.xml",
+      "/system_ext/etc/sysconfig/CellBroadcastAppPlatform_preinstall_allowlist.xml",
+      "/system/etc/permissions/platform.xml",
+      "/system/etc/sysconfig/preinstalled-packages-platform-telephony-system.xml"
+    ],
+    "auto_clean": false,
+    "note": "apply 仅自动清理 fail 级未豁免残留（action=clean-entry 或 cloud_control/seapp_contexts 的显式条目）；report 级只报告。exempt_paths 内条目报告但不算失败。",
+    "token_denylist": [
+      "system",
+      "app",
+      "priv-app",
+      "data-app",
+      "overlay",
+      "etc",
+      "bin",
+      "lib",
+      "lib64",
+      "vendor",
+      "product",
+      "odm",
+      "framework",
+      "Updater"
+    ]
+  },
+  "init_services": {
+    "rc_globs": [
+      "etc/init/*.rc",
+      "etc/init/**/*.rc"
+    ],
+    "binary_prefixes": [
+      "/vendor/bin/",
+      "/system/bin/",
+      "/system_ext/bin/",
+      "/product/bin/",
+      "/odm/bin/",
+      "/vendor_dlkm/bin/",
+      "/system_dlkm/bin/"
+    ],
+    "severity": "fail",
+    "note": "删除二进制必须同步删除/禁用 init service 定义；即使触发不可达也须报告。"
+  },
+  "avb": {
+    "policy": "self_sign_recompute",
+    "fallback_policy": "flags3_disable_verity_verification",
+    "fallback_requires_fstab_avb_flag_update": true,
+    "flags": 0,
+    "algorithm": "SHA256_RSA4096",
+    "key_dir": "keys/avb",
+    "key_backup_required": true,
+    "descriptor_partitions": {
+      "vbmeta": [
+        "init_boot",
+        "dtbo",
+        "boot",
+        "vendor_boot",
+        "mi_ext",
+        "vendor",
+        "vendor_dlkm",
+        "system_dlkm",
+        "odm"
+      ],
+      "vbmeta_system": [
+        "product",
+        "system",
+        "system_ext"
+      ]
+    },
+    "chain_updates": [
+      {
+        "parent": "vbmeta",
+        "child": "vbmeta_system",
+        "note": "重签 vbmeta_system 后必须同步更新 vbmeta 中指向 vbmeta_system 的 chain 公钥描述符"
+      }
+    ],
+    "fec_mode": "do_not_generate_fec",
+    "fec_note": "主机缺 fec 二进制，avbtool add_hashtree_footer 使用 --do_not_generate_fec 已在 K90 实机 veritymode=enforcing 验证通过；后续如补齐 fec 可切换回 FEC=2。",
+    "status": "hardware_verified_flags0_pass",
+    "verified_evidence": {
+      "date": "2026-12-19",
+      "step1_vbmeta_digest": "3ee5114451da8a6008150a7ef58ccbad5596b5bb2faa9d56bdfe2ee126aea1dd",
+      "step2_mi_ext_vbmeta_digest": "b292098e3bc27ebdad57409b7f00e6ef73f642c7d28797085dc8cc37c383d165",
+      "veritymode": "enforcing",
+      "boot_completed_sec": 22
+    },
+    "note": "已在 K90 实机（_b, orange/unlocked）验证自签 flags=0 + veritymode=enforcing 闭环 PASS（含 vbmeta->vbmeta_system chain 公钥同步与真实修改 mi_ext_b hashtree 更新）；flags=3 仅作极端回退备选。",
+    "private_key": "keys/avb/avb_private.pem",
+    "public_key": "keys/avb/avb_public.bin",
+    "digest_algorithm": "sha256",
+    "partition_sizes_from": "official_4.0.7.0/images/<partition>.img",
+    "verify_commands": [
+      "avbtool verify_image --image <img> --key keys/avb/avb_public.bin",
+      "avbtool info_image --image <img>"
+    ],
+    "hash_image_overrides": [
+      {
+        "partition": "dtbo",
+        "source": "rules/assets/dtbo_safe.img",
+        "sha256": "da0a0d14beee0c60e6b578429ce08b969985ec63ad00058d334475f82b27f45a",
+        "size": 18874368,
+        "target_vbmeta": "vbmeta",
+        "preserve_prop": "com.android.build.dtbo.fingerprint",
+        "note": "safe shutdown-voltage 3.10V; original Salt/footer/fingerprint preserved"
+      }
+    ]
+  },
+  "kernelsu": {
+    "lock_file": "rules/kernelsu.lock.json",
+    "mode": "LKM",
+    "target_partition": "init_boot",
+    "patch_tool": "ksud boot-patch",
+    "must_not_patch": [
+      "boot"
+    ],
+    "verify": [
+      "vbmeta init_boot hash 描述符",
+      "KernelSU 版本",
+      "修补前后哈希",
+      "开机与模块环境"
+    ]
+  },
+  "repack": {
+    "script": "scripts/repack_erofs.sh",
+    "partitions": [
+      "product",
+      "system_ext",
+      "mi_ext",
+      "system",
+      "vendor",
+      "vendor_dlkm",
+      "system_dlkm",
+      "odm"
+    ],
+    "workers": 2,
+    "mount_point": "/",
+    "preserve": [
+      "uuid",
+      "compression",
+      "timestamp",
+      "block_size"
+    ],
+    "defaults": {
+      "compression": "-zlz4hc",
+      "timestamp": 1230768000
+    },
+    "unpacked_dir": "unpacked",
+    "config_dir": "unpacked/config",
+    "out_dir": "out/repacked",
+    "invoke": "scripts/repack_erofs.sh -p <partition> -s <src> -o <out> -c <fs_config> -f <file_contexts> -w 2 -z <orig -z> -T <orig -T> -U <orig -U> -m /",
+    "note": "禁止手写临时参数；必须从 unpacked/config/<partition>_mkfs_options 读取原厂参数。"
+  },
+  "reproducibility": {
+    "hash_algorithm": "sha256",
+    "baseline_dir": "baseline",
+    "manifest_template": "baseline/{rom_version}/{rule_version}/repacked.sha256",
+    "must_compare": [
+      "image_sha256",
+      "uuid",
+      "compression",
+      "timestamp",
+      "fs_config",
+      "file_contexts",
+      "file_tree",
+      "file_sha256"
+    ],
+    "require_identical": true,
+    "toolchain_locked": true,
+    "note": "同一 OTA + 同一规则版本 + 同一工具版本应得到相同镜像哈希；首次成功构建后把哈希写入 manifest_template。"
+  },
+  "flash_package": {
+    "format": "fastboot_images",
+    "not_recovery_zip": true,
+    "slot": "_b",
+    "slot_policy": "显式使用当前槽位，不切换槽位（禁止 --set-active / set_active other）",
+    "forbid_commands": [
+      "fastboot -w",
+      "fastboot erase userdata",
+      "fastboot format userdata",
+      "fastboot flashing lock",
+      "fastboot oem lock",
+      "fastboot flashing unlock",
+      "fastboot set_active other",
+      "fastboot --set-active"
+    ],
+    "forbid_patterns": [
+      "fastboot -w",
+      "erase userdata",
+      "format userdata",
+      "flashing lock",
+      "oem lock",
+      "set_active other",
+      "--set-active"
+    ],
+    "required_files": [
+      "images/",
+      "flash_all.sh",
+      "flash_all.bat",
+      "rollback_all.sh",
+      "SHA256SUMS",
+      "flash_manifest.json"
+    ],
+    "optional_files": [
+      "flash_avb_fallback.sh",
+      "README_FLASH.md"
+    ],
+    "manifest_fields": [
+      "device",
+      "fingerprint",
+      "rom_version",
+      "rule_version",
+      "kernelsu_version",
+      "tool_versions",
+      "built_at",
+      "images"
+    ],
+    "rollback_required": true,
+    "modes": [
+      "changed-only"
+    ],
+    "avb_fallback": "独立可选脚本并注明风险，不得默认启用",
+    "status": "implemented",
+    "package_dir": "out/lineflash_<rom_version>_<rule_version>",
+    "slot_suffix": "_b",
+    "low_level_firmware_supported": false,
+    "firmware_note": "代码层只允许 _b 高层分区；不提供、不刷写 32 个底层固件分区。官方回滚包 rom/out/rollback_lineflash_4.0.7.0/ 仍为独立全量回滚入口。",
+    "rollback_source": "out/rollback_lineflash_4.0.7.0"
+  },
+  "apply": {
+    "work_dir": "out/work",
+    "work_copy_required": true,
+    "baseline_unpacked": "unpacked",
+    "note": "apply 只在 out/work/unpacked 工作副本操作，严禁直接修改 unpacked/ 基线。"
+  }
+}
