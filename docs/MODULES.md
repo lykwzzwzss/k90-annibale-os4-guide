@@ -41,8 +41,28 @@
 | **HMA-OSS (Zygisk)** | 应用列表隐藏 | 配合一键黑名单脚本维护名单 |
 | **PlayIntegrityFork** | Play Integrity 修复 | 按官方方式更新指纹与配置 |
 | **TrickyStore** | Keybox / Attestation | `security_patch.txt` 保持与系统真实补丁日期一致（`OS4.0.7.0`：`system=202611`, `boot=2026-11-01`, `vendor=2026-11-01`） |
-| **Yurikey** | Keybox / 辅助隐藏 | 重跑后需核对 `security_patch.txt` 是否仍与系统真实补丁日期一致 |
+| **Yurikey** | BL 锁与密钥证明隐藏 | 通过 Yurikey 配置解决 BL 解锁态检测（Attestation / Keybox）；重跑后需核对 `security_patch.txt` 是否仍与系统真实补丁日期一致 |
 | **AsoulOpt (Kana)** | 游戏线程亲和性优化 | `mode=0`、`rt=0`，独占游戏线程亲和性绑定（配合 Scene `in_games=0`） |
 | **hideSceneport** | eBPF 隐藏 Scene 本地端口 | `PORTS="8788 8765 14731 14754"`；依赖内核 `CONFIG_KALLSYMS_ALL=y` 读取 `/sys/kernel/btf/vmlinux` |
 
 > 内建 `SUSFS` 内核下不安装外挂版 `susfs_guard` 或旧版 `ksu_module_susfs` 模块。
+
+---
+
+## 三、Root 与 BL 锁隐藏方案（分层协同）
+
+本机最终通过四层协同通过环境检测（不含模块本体，规则脚本见 `scripts/runtime/99_k90_susfs.sh`）：
+
+1. **内核层（`KernelSU` + `SUSFS v2.4.0`）**：
+   - `ksud feature set selinux_hide 1 && ksud feature save` 持久化 SELinux 隐藏；
+   - `hide_sus_mnts_for_non_su_procs 1` 与 `enable_avc_log_spoofing 1` 隐藏非 Root 进程的异常挂载视图与 AVC 日志痕迹；
+   - 仅配合 `set_sus_path_uid_filter "com.omarea.vtools"` 隐藏 Scene 外部数据目录（`/sdcard/Android/data/com.omarea.vtools` 与 `/data/media/0/Android/data/com.omarea.vtools`），不隐藏 `/data/data` 与 `/data/user/0`，也不隐藏 `/odm/firmware/`。
+2. **框架与挂载层（`Zygisk Next`）**：
+   - `memory-type anonymous`、`linker builtin`；
+   - `enforce-denylist disabled`（`0`），由 KernelSU `kernel_umount` 统一负责卸载挂载，避免两套机制冲突。
+3. **应用列表与本地端口层（`HMA-OSS` + `hideSceneport`）**：
+   - 通过 `hma_auto_blacklist` 生成并维护 HMA-OSS 黑名单（保留 `me.weishu.kernelsu`，排除 `Scene` 与 `FlClash`）；
+   - `hideSceneport` 基于 eBPF 隐藏 Scene 本地监听端口 `8788 8765 14731 14754`。
+4. **BL 锁与密钥证明层（`Yurikey` + `TrickyStore` + `PlayIntegrityFork`）**：
+   - 通过 **Yurikey** 配置解决 BL 解锁态检测（Attestation / Keybox）；
+   - 配合 **TrickyStore**（`security_patch.txt` 与系统真实补丁日期一致）与 **PlayIntegrityFork** 维护完整性验证。
