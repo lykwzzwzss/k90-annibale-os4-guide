@@ -11,7 +11,7 @@
 
 ## 核心特性
 
-- **ROM 精简与 AVB 合链**：去除多余预装与监测/上报组件；支持 `ksu_mode=builtin` 与外部内核产物合链签发 `vbmeta.img`，完成 17/17 分区 AVB 校验。
+- **ROM 精简、温控与 AVB 合链**：去除多余预装与监测/上报组件；替换 `/odm/etc/thermal-normal.conf` 温控配置，开机后停用 `batteryantiaging`（电池防老化锁容）及部分诊断服务；支持 `ksu_mode=builtin` 与外部内核产物合链签发 `vbmeta.img`，完成 17/17 分区 AVB 校验。
 - **分级刷机策略**：同版本更新内核、模块或 GPU 表时，仅刷写必要的 `_b` 高层分区或 `vendor_boot + vbmeta` 2 分区增量包；跨小版本升级时，走独立全量升级流程。
 - **内核特性**：基于 `6.6.143`，合入 6 组 F2FS 修复（含 `CVE-2026-139013`）；内建官方 `KernelSU` 与 `SUSFS v2.4.0`；默认 `BBR` + `fq`（另启 `CAKE`）；启用 `KALLSYMS_ALL` 与 `IKHEADERS=m`。
 - **ZRAM 多级重压缩**：`vendor_boot` 成对集成 `6.6.143` 的 `zram.ko + zsmalloc.ko`（保持原厂 `node_cache.ko` 共存），内建 `lz4kd` 与 `lz4hc`，启用 `ZRAM_MULTI_COMP` + `ZRAM_TRACK_ENTRY_ACTIME`，默认配置主算法 `[lz4kd]` + 二级重压缩 `#1: [zstd]`。

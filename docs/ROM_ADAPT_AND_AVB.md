@@ -3,9 +3,18 @@
 ## 1. 核心目标
 
 - 去除多余预装应用与监测/上报组件，降低常驻进程与后台唤醒。
+- 集成定制温控策略与开机服务调优，兼顾日常能耗与电池可用容量。
 - 工程可复现、可审计、可回滚，确保 `boot`、`init_boot`、`vendor_boot`、`system_dlkm` 与 `vbmeta` 始终成套匹配。
 
-## 2. 内建 KSU (`ksu_mode=builtin`) 合链
+## 2. 温控与电池锁容（`rules/rules.json`）
+
+- **温控配置（`mod-a5-thermal-normal`）**：以自定义配置替换 `/odm/etc/thermal-normal.conf`（保留 `mi_thermald` 正常运行，通过规则文件校验原文件与目标文件 SHA256），覆盖 CPU / GPU / 充电 / 亮度等温控节点。
+- **电池防老化锁容与开机调优（`mod-k90-boot-tune`）**：通过 `/system_ext/etc/init/k90_boot_tune.rc` 在 `sys.boot_completed=1` 后执行：
+  - 停用 `batteryantiaging`（电池防老化锁容服务），同时保留 `batterysecret`、`PowerSaveService`、`mediaeventgatherservice-*` 与 `minetd` 等必要服务；
+  - 停用低风险监测/转储服务（`misight`、`qccsyshal_aidl-service`、`vendor.qcc-vendor`、`vendor.ss_ramdump`、`traced`、`traced_probes`）并设 `persist.traced.enable=0`；
+  - 开启 MGLRU：`/sys/kernel/mm/lru_gen/enabled` = `0x0007`。
+
+## 3. 内建 KSU (`ksu_mode=builtin`) 合链
 
 `rules/rules.json` 与 `scripts/rom/` 支持 `ksu_mode=builtin` 并关联外部内核产物目录（`builtin_kernel_dir`）：
 
@@ -13,13 +22,13 @@
 2. 从外部内核产物提取 `init_boot` / `vendor_boot` / `system_dlkm` 描述符，更新 `boot` 与 `vbmeta_system` chain 公钥；
 3. 签发 `vbmeta_system.img` 与 `vbmeta.img`，执行全链 **17/17 分区** AVB 校验（同时保留 `--ksu-mode lkm` 兼容）。
 
-## 3. 分级刷机策略
+## 4. 分级刷机策略
 
 - **同版本高层包（日常更新内核/模块/精简）**：统一发布目录与单一 `SHA256SUMS`，仅刷写所需的 `_b` 高层分区，避免无关分区写入。
 - **2 分区增量包（仅更新 `vendor_boot`）**：仅包含 `vendor_boot.img` + `vbmeta.img`，适用于同版本基线下调整 GPU 降压表或 ramdisk 模块。
 - **全量升级（跨版本 / 处理新包）**：涉及新版本系统（如 `4.0.7.0 → 4.0.8.0`）时，需走全量升级流程——官方全量保数据升级后叠加同版本适配的高层包，或基于新包构建独立的全量升级包。
 
-## 4. 脚本说明
+## 5. 脚本说明
 
 - `scripts/rom/k90_adapt_rom.sh`：总控入口（支持 `--ksu-mode builtin|lkm`、`--builtin-kernel-dir`、`--dry-run`）
 - `scripts/rom/k90_apply.py`：精简规则应用
