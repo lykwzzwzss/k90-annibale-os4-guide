@@ -37,7 +37,7 @@
 | 名称 | 作用 | 关键配置要点 |
 |---|---|---|
 | **Zygisk Next** | Zygisk 运行框架 | `memory-type anonymous`；`enforce-denylist disabled`（`0`），避免与 `kernel_umount` 冲突；`linker builtin` |
-| **Vector** | LSPosed 分支框架 | 兼容 Android 17，配合 `HyperCeiler` 与 `HMA-OSS` |
+| **Vector** | LSPosed 分支框架 | 兼容 Android 17，配合 [HyperCeiler-annibale](https://github.com/lykwzzwzss/HyperCeiler-annibale) 与 `HMA-OSS` |
 | **HMA-OSS (Zygisk)** | 应用列表隐藏 | 配合一键黑名单脚本维护名单 |
 | **PlayIntegrityFork** | Play Integrity 修复 | 按官方方式更新指纹与配置 |
 | **TrickyStore** | Keybox / Attestation | `security_patch.txt` 保持与系统真实补丁日期一致（`OS4.0.7.0`：`system=202611`, `boot=2026-11-01`, `vendor=2026-11-01`） |

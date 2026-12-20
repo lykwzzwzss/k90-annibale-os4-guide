@@ -38,6 +38,10 @@
     └── runtime/               # 手机端开机持久化调优脚本模板
 ```
 
+## 相关仓库
+
+- **HyperCeiler (`annibale` 适配分支)**：[lykwzzwzss/HyperCeiler-annibale](https://github.com/lykwzzwzss/HyperCeiler-annibale)
+
 ## 说明与边界
 
 - 刷写 `boot`、`vendor_boot`、`system_dlkm`、`vbmeta` 等分区存在风险，操作前请备好官方全量回滚包。
