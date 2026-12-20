@@ -1,15 +1,14 @@
-# 13 档 GPU 降压表合并、Scene 锁频与瞬时功耗归因
+# 13 档 GPU 降压表、Scene 锁频与实测功耗
 
-## 1. 降压表所在位置与合并原则
+## 1. GPU OPP 表集成
 
-- K90 (`Adreno830v2`) 的 GPU OPP 表位于 **`vendor_boot.img` 的 DTB 段**（而非 `dtbo`），`qcom,gpu-pwrlevels-2` 节点通过 `qcom,speed-bin = <0xe8>` 匹配本机熔丝。
-- 若同时使用 `vendor_boot` 方案 A（配对 `6.6.143` 的 `zram.ko + zsmalloc.ko`），**切勿直接刷回旧的 KonaBess 备份镜像**，否则会冲掉 `zram.ko + zsmalloc.ko` 导致 `ZRAM_MULTI_COMP` 失效。
-- **正确做法**：
-  1. 以当前带 `6.6.143` `zram/zsmalloc` 的 `vendor_boot.img` 为底包，**严格保留 vendor ramdisk 不动**（校验打包前后 ramdisk SHA256 一致）；
-  2. 只用 `dtc` 替换 DTB 段中 `0xe8` 组的 `qcom,gpu-pwrlevel@0..12` 与 `qcom,initial-pwrlevel = <0xb>`（保留其余 5 个 `speed-bin` 与其他 FDT 顺序不变）；
-  3. 重新打包并**重签 `vbmeta.img`**，完成 AVB 17/17 校验。
+- K90 (`Adreno830v2`) 的 GPU OPP 表位于 **`vendor_boot.img` 的 DTB 段**，`qcom,gpu-pwrlevels-2` 通过 `qcom,speed-bin = <0xe8>` 匹配本机熔丝。
+- 与 `ZRAM_MULTI_COMP` 共存的打包流程：
+  1. 以含 `6.6.143` `zram.ko + zsmalloc.ko` 的 `vendor_boot.img` 为底包，保持 vendor ramdisk 不变（校验 SHA256 一致）；
+  2. 使用 `dtc` 替换 DTB 段中 `0xe8` 组的 `qcom,gpu-pwrlevel@0..12` 与 `qcom,initial-pwrlevel = <0xb>`，保持其余 `speed-bin` 与 FDT 顺序不变；
+  3. 重新打包并签发 `vbmeta.img`，执行 AVB 17/17 校验。
 
-### 13 档 A 表参考参数（`0xe8` 组）
+### 13 档降压表参数（`0xe8` 组）
 
 | 档位 | 频率 (MHz) | `qcom,level` | `qcom,acd-level` |
 |---|---:|---:|---|
@@ -27,23 +26,27 @@
 | `@11` | 248 | 49 | 无 |
 | `@12` | 180 | 48 | 无 |
 
-## 2. 降压表 ≠ 限频表：配合 Scene V8 锁频
+## 2. Scene V8 分场景 GPU 锁频参数
 
-- 降压表只降低对应频率的请求电压，不阻止切换应用瞬间脉冲拉满最高档（`1114 MHz`）。
-- 实测在 `6.6.143 Adreno830v2` 上：
-  - `/sys/class/kgsl/kgsl-3d0/devfreq/max_freq` 为**只读**；
-  - 真正可写的是 **`/sys/class/kgsl/kgsl-3d0/max_clock_mhz`**（同步 `max_gpuclk` 与 `devfreq/max_freq`），且**必须精确匹配表内频点**；
-  - 保持 **`mod_percent = 100`**（降到 `75` 会导致轻负载粘在最低频发粘），把 `idle_timer` 从 `80` 收到 **`64`** 加快空闲回落；
-  - 分场景上限：`powersave 684`（`inactive 348`）/ `balance 730`（`inactive 348`）/ `performance 894`（`inactive 348`）/ `fast 1114`（`inactive 448`）/ `common_gaming 1114`（`idle_timer 80`）。
+- 控制节点：`6.6.143 Adreno830v2` 上 `/sys/class/kgsl/kgsl-3d0/devfreq/max_freq` 为只读，锁频需写入 **`/sys/class/kgsl/kgsl-3d0/max_clock_mhz`**（同步更新 `max_gpuclk` 与 `devfreq/max_freq`），且取值须精确匹配 OPP 表内频点。
+- 响应与回落参数：
+  - `mod_percent = 100`（保证升频响应顺畅，不粘低频）
+  - `idle_timer = 64`（日常模式加快回落至最低档；游戏模式保持 `80`）
+- 分场景上限（对齐 13 档表）：
+  - `powersave`：`684 MHz`（`inactive`: `348 MHz`）
+  - `balance`：`730 MHz`（`inactive`: `348 MHz`）
+  - `performance`：`894 MHz`（`inactive`: `348 MHz`）
+  - `fast`：`1114 MHz`（`inactive`: `448 MHz`）
+  - `common_gaming`：`1114 MHz`
 
-## 3. 实测瞬时功耗归因（酷安 / B站 / 设置）
+## 3. 日常切应用功耗实测（酷安 / B站 / 设置）
 
-在插线充电（静止净电流约 `-240 mA`）下进行高频采样 + `trans_stat` / `time_in_state` 增量对比：
+在插线充电（静止净电流约 `-240 mA`）下采样 `trans_stat` 与 `time_in_state` 增量：
 
-- **GPU 已被彻底驯服**：整轮 `酷安 + B站 + 2 次回桌面`（约 16 秒）里，GPU 驻留分布为：
+- **GPU 驻留分布**（`酷安 + B站 + 2 次回桌面`，约 16 秒）：
   - `180 MHz`：**`93.0%`**（`15.02 s`）
   - `248 MHz`：`4.7%`（`0.76 s`）
   - `348 MHz`：`2.2%`（`0.36 s`）
   - `448 ~ 1114 MHz`：**`0 ms`**
-- **瞬时功耗尖峰（相对静止突增 `~2.9–3.6 W`）主因是 CPU**：`policy0`（0–5 核）在应用启动 1–2 秒内冲到 `1152~1996 MHz`（属于正常的“快干完快回落”）。
-- **额外观察**：`cpu6/7`（超大核）日常轻负载时仍处于 `online=1`、`1017 MHz` 空挂状态，但 `99.6%` 时间几乎无升频，影响较小。
+- **瞬时功耗特征**：打开重度应用瞬间净功率突增约 `2.9–3.6 W`，主要由 `policy0`（0–5 核）冲至 `1152~1996 MHz` 持续 1–2 秒产生，符合“快干完快回落”规律。
+- **超大核观察**：`cpu6/7` 在日常轻负载下常保持 `online=1`、`1017 MHz`，绝大部分时间无升频负载。
