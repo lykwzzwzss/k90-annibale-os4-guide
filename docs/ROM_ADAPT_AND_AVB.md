@@ -6,13 +6,14 @@
 - 集成定制温控策略与开机服务调优，兼顾日常能耗与电池可用容量。
 - 工程可复现、可审计、可回滚，确保 `boot`、`init_boot`、`vendor_boot`、`system_dlkm` 与 `vbmeta` 始终成套匹配。
 
-## 2. 温控与电池锁容（`rules/rules.json`）
+## 2. 温控、电池锁容与 Google 电池优化（`rules/rules.json`）
 
 - **温控配置（`mod-a5-thermal-normal`）**：以自定义配置替换 `/odm/etc/thermal-normal.conf`（保留 `mi_thermald` 正常运行，通过规则文件校验原文件与目标文件 SHA256），覆盖 CPU / GPU / 充电 / 亮度等温控节点。
 - **电池防老化锁容与开机调优（`mod-k90-boot-tune`）**：通过 `/system_ext/etc/init/k90_boot_tune.rc` 在 `sys.boot_completed=1` 后执行：
   - 停用 `batteryantiaging`（电池防老化锁容服务），同时保留 `batterysecret`、`PowerSaveService`、`mediaeventgatherservice-*` 与 `minetd` 等必要服务；
   - 停用低风险监测/转储服务（`misight`、`qccsyshal_aidl-service`、`vendor.qcc-vendor`、`vendor.ss_ramdump`、`traced`、`traced_probes`）并设 `persist.traced.enable=0`；
   - 开启 MGLRU：`/sys/kernel/mm/lru_gen/enabled` = `0x0007`。
+- **Google 电池优化豁免精简（`mod-a9-google-sysconfig`）**：精确移除 `/product/etc/sysconfig/google.xml` 中 7 条针对 `com.google.android.gms`、`com.google.ambient.streaming`、`com.google.android.apps.turbo`、`com.android.vending`、`com.google.android.devicelockcontroller` 的 `allow-in-power-save`、`allow-in-power-save-except-idle`、`allow-in-data-usage-save` 豁免项；保留设置向导 2 条 `bg-restriction-exemption` 及位置豁免等非电池标签（`allow-unthrottled-location`: 1、`allow-ignore-location-settings`: 2），使 Google 组件正常受系统省电与 Doze 调度约束。
 
 ## 3. 内建 KSU (`ksu_mode=builtin`) 合链
 
